@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLADEFORM AI — Chef's Knife</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+–black: #050505;
+–steel: #8a8f96;
+–silver: #c8cdd4;
+–cream: #f0ece3;
+–gold: #b8955a;
+–edge: #e8f0ff;
+–glow: rgba(180, 210, 255, 0.15);
+}
+
+body {
+background: var(–black);
+color: var(–cream);
+font-family: ‘Cormorant Garamond’, serif;
+min-height: 100vh;
+overflow-x: hidden;
+cursor: crosshair;
+}
+
+/* Grain overlay */
+body::before {
+content: ‘’;
+position: fixed;
+inset: 0;
+background-image: url(“data:image/svg+xml,%3Csvg viewBox=‘0 0 256 256’ xmlns=‘http://www.w3.org/2000/svg’%3E%3Cfilter id=‘noise’%3E%3CfeTurbulence type=‘fractalNoise’ baseFrequency=‘0.9’ numOctaves=‘4’ stitchTiles=‘stitch’/%3E%3C/filter%3E%3Crect width=‘100%25’ height=‘100%25’ filter=‘url(%23noise)’ opacity=‘1’/%3E%3C/svg%3E”);
+opacity: 0.04;
+pointer-events: none;
+z-index: 9999;
+}
+
+/* Hero */
+.hero {
+position: relative;
+min-height: 100vh;
+display: grid;
+grid-template-rows: auto 1fr auto;
+padding: 2rem;
+overflow: hidden;
+}
+
+/* Ambient glow behind knife */
+.hero::after {
+content: ‘’;
+position: absolute;
+left: 50%;
+top: 50%;
+transform: translate(-50%, -50%);
+width: 70vw;
+height: 30vw;
+background: radial-gradient(ellipse, rgba(140, 170, 220, 0.08) 0%, transparent 70%);
+pointer-events: none;
+}
+
+/* Header */
+.header {
+display: flex;
+justify-content: space-between;
+align-items: flex-start;
+position: relative;
+z-index: 10;
+animation: fadeDown 1s ease forwards;
+}
+
+.brand {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: clamp(1.4rem, 2.5vw, 2rem);
+letter-spacing: 0.25em;
+color: var(–cream);
+}
+
+.brand span {
+color: var(–gold);
+}
+
+.header-right {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.65rem;
+color: var(–steel);
+text-align: right;
+line-height: 1.8;
+letter-spacing: 0.1em;
+}
+
+/* Knife stage */
+.knife-stage {
+position: relative;
+display: flex;
+align-items: center;
+justify-content: center;
+padding: 4rem 0;
+}
+
+.knife-wrap {
+position: relative;
+width: clamp(500px, 80vw, 1000px);
+animation: slideIn 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+
+/* SVG knife */
+.knife-svg {
+width: 100%;
+height: auto;
+filter: drop-shadow(0 0 40px rgba(160, 190, 240, 0.12)) drop-shadow(0 20px 60px rgba(0,0,0,0.8));
+}
+
+/* Edge glow line */
+.edge-glow {
+position: absolute;
+bottom: 42%;
+left: 8%;
+right: 28%;
+height: 1px;
+background: linear-gradient(90deg, transparent, var(–edge) 20%, rgba(220,240,255,0.6) 80%, transparent);
+animation: edgePulse 3s ease-in-out infinite;
+filter: blur(0.5px);
+}
+
+@keyframes edgePulse {
+0%, 100% { opacity: 0.4; }
+50% { opacity: 1; }
+}
+
+/* Floating data labels */
+.label {
+position: absolute;
+font-family: ‘Space Mono’, monospace;
+font-size: 0.6rem;
+color: var(–steel);
+letter-spacing: 0.12em;
+text-transform: uppercase;
+animation: fadeIn 1s ease forwards;
+opacity: 0;
+}
+
+.label::before {
+content: ‘’;
+position: absolute;
+background: var(–gold);
+}
+
+.label-1 { top: 20%; left: 0; animation-delay: 1.2s; }
+.label-1::before { width: 30px; height: 1px; top: 50%; right: -38px; }
+
+.label-2 { top: 35%; right: 2%; animation-delay: 1.5s; text-align: right; }
+.label-2::before { width: 30px; height: 1px; top: 50%; left: -38px; }
+
+.label-3 { bottom: 30%; left: 2%; animation-delay: 1.8s; }
+.label-3::before { width: 25px; height: 1px; top: 50%; right: -33px; }
+
+.label-4 { bottom: 20%; right: 5%; animation-delay: 2.1s; text-align: right; }
+.label-4::before { width: 25px; height: 1px; top: 50%; left: -33px; }
+
+.label span {
+display: block;
+color: var(–cream);
+font-size: 0.75rem;
+font-weight: 700;
+margin-top: 2px;
+}
+
+/* AI indicator */
+.ai-badge {
+position: absolute;
+top: 15%;
+right: 20%;
+display: flex;
+align-items: center;
+gap: 8px;
+animation: fadeIn 1s ease 2s forwards;
+opacity: 0;
+}
+
+.ai-dot {
+width: 8px;
+height: 8px;
+border-radius: 50%;
+background: var(–gold);
+animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+0%, 100% { box-shadow: 0 0 0 0 rgba(184, 149, 90, 0.4); }
+50% { box-shadow: 0 0 0 8px rgba(184, 149, 90, 0); }
+}
+
+.ai-text {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.6rem;
+letter-spacing: 0.15em;
+color: var(–gold);
+}
+
+/* Main copy */
+.copy-section {
+position: relative;
+z-index: 10;
+padding: 0 2rem 4rem;
+animation: fadeUp 1s ease 0.6s both;
+}
+
+.headline-wrap {
+display: flex;
+align-items: flex-end;
+gap: 3rem;
+margin-bottom: 3rem;
+}
+
+.headline {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: clamp(4rem, 10vw, 9rem);
+line-height: 0.9;
+letter-spacing: 0.02em;
+}
+
+.headline .thin {
+font-family: ‘Cormorant Garamond’, serif;
+font-style: italic;
+font-weight: 300;
+font-size: clamp(2rem, 5vw, 4.5rem);
+color: var(–steel);
+display: block;
+letter-spacing: 0.05em;
+}
+
+.headline .gold { color: var(–gold); }
+
+.tagline-block {
+max-width: 320px;
+border-left: 1px solid var(–gold);
+padding-left: 1.5rem;
+margin-bottom: 1rem;
+}
+
+.tagline {
+font-size: clamp(1rem, 1.5vw, 1.2rem);
+font-weight: 300;
+line-height: 1.7;
+color: var(–silver);
+font-style: italic;
+}
+
+.tagline strong {
+font-weight: 600;
+color: var(–cream);
+font-style: normal;
+}
+
+/* Specs row */
+.specs {
+display: flex;
+gap: 3rem;
+flex-wrap: wrap;
+margin-top: 2.5rem;
+padding-top: 2.5rem;
+border-top: 1px solid rgba(138, 143, 150, 0.2);
+}
+
+.spec {
+animation: fadeIn 1s ease forwards;
+opacity: 0;
+}
+
+.spec:nth-child(1) { animation-delay: 1.8s; }
+.spec:nth-child(2) { animation-delay: 2.0s; }
+.spec:nth-child(3) { animation-delay: 2.2s; }
+.spec:nth-child(4) { animation-delay: 2.4s; }
+
+.spec-label {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.55rem;
+letter-spacing: 0.2em;
+color: var(–steel);
+text-transform: uppercase;
+margin-bottom: 4px;
+}
+
+.spec-value {
+font-size: 1.3rem;
+font-weight: 600;
+letter-spacing: 0.02em;
+color: var(–cream);
+}
+
+.spec-unit {
+font-size: 0.8rem;
+color: var(–gold);
+margin-left: 2px;
+}
+
+/* CTA area */
+.cta-area {
+display: flex;
+align-items: center;
+gap: 2rem;
+margin-top: 3rem;
+animation: fadeIn 1s ease 2.6s both;
+opacity: 0;
+}
+
+.btn-primary {
+background: var(–gold);
+color: var(–black);
+border: none;
+padding: 1rem 2.5rem;
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 1.1rem;
+letter-spacing: 0.2em;
+cursor: pointer;
+transition: all 0.3s ease;
+position: relative;
+overflow: hidden;
+}
+
+.btn-primary::before {
+content: ‘’;
+position: absolute;
+inset: 0;
+background: white;
+transform: scaleX(0);
+transform-origin: left;
+transition: transform 0.3s ease;
+}
+
+.btn-primary:hover::before { transform: scaleX(1); }
+.btn-primary:hover { color: var(–black); }
+
+.btn-primary span { position: relative; z-index: 1; }
+
+.price-block {
+font-family: ‘Space Mono’, monospace;
+}
+
+.price-label {
+font-size: 0.55rem;
+color: var(–steel);
+letter-spacing: 0.2em;
+text-transform: uppercase;
+}
+
+.price {
+font-size: 2rem;
+font-weight: 700;
+color: var(–cream);
+letter-spacing: 0.02em;
+}
+
+/* AI section */
+.ai-section {
+background: linear-gradient(135deg, #0a0a0a 0%, #0d1117 100%);
+border-top: 1px solid rgba(138, 143, 150, 0.15);
+padding: 5rem 2rem;
+position: relative;
+overflow: hidden;
+}
+
+.ai-section::before {
+content: ‘’;
+position: absolute;
+top: -100px;
+right: -100px;
+width: 400px;
+height: 400px;
+background: radial-gradient(circle, rgba(184, 149, 90, 0.05) 0%, transparent 70%);
+pointer-events: none;
+}
+
+.ai-section-inner {
+max-width: 900px;
+margin: 0 auto;
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 4rem;
+align-items: center;
+}
+
+.ai-section-label {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.6rem;
+letter-spacing: 0.25em;
+color: var(–gold);
+text-transform: uppercase;
+margin-bottom: 1.5rem;
+display: flex;
+align-items: center;
+gap: 8px;
+}
+
+.ai-section-label::before {
+content: ‘’;
+width: 20px;
+height: 1px;
+background: var(–gold);
+}
+
+.ai-heading {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: clamp(2.5rem, 5vw, 4rem);
+line-height: 1;
+letter-spacing: 0.05em;
+margin-bottom: 1.5rem;
+}
+
+.ai-heading em {
+font-family: ‘Cormorant Garamond’, serif;
+font-style: italic;
+font-weight: 300;
+font-size: 0.7em;
+color: var(–steel);
+}
+
+.ai-body {
+font-size: 1.1rem;
+font-weight: 300;
+line-height: 1.8;
+color: var(–silver);
+font-style: italic;
+}
+
+/* Feature list */
+.features {
+display: flex;
+flex-direction: column;
+gap: 1.5rem;
+}
+
+.feature {
+display: flex;
+gap: 1rem;
+align-items: flex-start;
+padding: 1.2rem;
+border: 1px solid rgba(138, 143, 150, 0.1);
+background: rgba(255,255,255,0.01);
+transition: border-color 0.3s ease;
+}
+
+.feature:hover {
+border-color: rgba(184, 149, 90, 0.3);
+}
+
+.feature-icon {
+font-size: 1.5rem;
+min-width: 2rem;
+text-align: center;
+margin-top: 2px;
+}
+
+.feature-name {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.65rem;
+letter-spacing: 0.15em;
+color: var(–gold);
+text-transform: uppercase;
+margin-bottom: 4px;
+}
+
+.feature-desc {
+font-size: 0.95rem;
+font-weight: 300;
+line-height: 1.6;
+color: var(–silver);
+}
+
+/* Footer */
+.footer {
+padding: 2rem;
+display: flex;
+justify-content: space-between;
+align-items: center;
+border-top: 1px solid rgba(138, 143, 150, 0.1);
+font-family: ‘Space Mono’, monospace;
+font-size: 0.55rem;
+color: var(–steel);
+letter-spacing: 0.1em;
+}
+
+/* Animations */
+@keyframes fadeDown {
+from { opacity: 0; transform: translateY(-20px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeUp {
+from { opacity: 0; transform: translateY(20px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+from { opacity: 0; }
+to { opacity: 1; }
+}
+
+@keyframes slideIn {
+from { opacity: 0; transform: translateX(-60px) rotate(-2deg); }
+to { opacity: 1; transform: translateX(0) rotate(0deg); }
+}
+
+/* Scan line effect on knife hover */
+.knife-wrap:hover .knife-svg {
+filter: drop-shadow(0 0 60px rgba(160, 190, 240, 0.2)) drop-shadow(0 20px 60px rgba(0,0,0,0.8));
+transition: filter 0.4s ease;
+}
+
+@media (max-width: 700px) {
+.ai-section-inner { grid-template-columns: 1fr; gap: 2rem; }
+.headline-wrap { flex-direction: column; gap: 1rem; }
+.specs { gap: 1.5rem; }
+}
+</style>
+
+</head>
+<body>
+
+<!-- HERO -->
+
+<section class="hero">
+  <header class="header">
+    <div class="brand">Blade<span>Form</span></div>
+    <div class="header-right">
+      EST. 2024 · KYOTO / MILAN<br>
+      INTELLIGENCE-FORGED BLADES<br>
+      MODEL: AI-8 PRO CHEF
+    </div>
+  </header>
+
+  <div class="knife-stage">
+    <div class="knife-wrap">
+
+```
+  <!-- SVG Knife -->
+  <svg class="knife-svg" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="bladeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#d4dce8"/>
+        <stop offset="30%" stop-color="#e8edf5"/>
+        <stop offset="60%" stop-color="#b0bac8"/>
+        <stop offset="100%" stop-color="#7a8290"/>
+      </linearGradient>
+      <linearGradient id="bladeEdge" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.6"/>
+        <stop offset="100%" stop-color="#8090a8" stop-opacity="0.3"/>
+      </linearGradient>
+      <linearGradient id="handleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#1a1c1e"/>
+        <stop offset="40%" stop-color="#2a2d32"/>
+        <stop offset="100%" stop-color="#111315"/>
+      </linearGradient>
+      <linearGradient id="boltGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#c8955a"/>
+        <stop offset="100%" stop-color="#8a6030"/>
+      </linearGradient>
+      <filter id="bladeSheen">
+        <feGaussianBlur stdDeviation="1" result="blur"/>
+        <feComposite in="SourceGraphic" in2="blur"/>
+      </filter>
+      <linearGradient id="spineGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#c0c8d4"/>
+        <stop offset="100%" stop-color="#909aa8"/>
+      </linearGradient>
+    </defs>
+
+    <!-- BLADE body -->
+    <path d="M 50,130 L 580,60 L 630,120 L 50,155 Z" fill="url(#bladeGrad)"/>
+
+    <!-- Blade spine highlight -->
+    <path d="M 50,130 L 580,60 L 575,66 L 50,135 Z" fill="url(#spineGrad)" opacity="0.7"/>
+
+    <!-- Edge line -->
+    <path d="M 50,155 L 630,120" stroke="url(#bladeEdge)" stroke-width="1.5" fill="none"/>
+
+    <!-- Blade belly curve -->
+    <path d="M 400,142 Q 530,128 630,120 L 630,125 Q 530,133 400,148 Z" fill="rgba(255,255,255,0.08)"/>
+
+    <!-- Tip glow -->
+    <ellipse cx="625" cy="120" rx="15" ry="8" fill="rgba(220,235,255,0.2)" filter="url(#bladeSheen)"/>
+
+    <!-- Bolster -->
+    <rect x="50" y="118" width="30" height="47" rx="2" fill="#2a2e35"/>
+    <rect x="52" y="120" width="4" height="43" rx="1" fill="#3a4048"/>
+
+    <!-- Handle body -->
+    <path d="M 80,118 L 280,118 L 280,168 L 80,168 Z" fill="url(#handleGrad)" rx="4"/>
+    <!-- Handle texture lines -->
+    <line x1="110" y1="118" x2="110" y2="168" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+    <line x1="145" y1="118" x2="145" y2="168" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+    <line x1="180" y1="118" x2="180" y2="168" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+    <line x1="215" y1="118" x2="215" y2="168" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+    <line x1="250" y1="118" x2="250" y2="168" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+
+    <!-- End cap -->
+    <rect x="278" y="118" width="18" height="50" rx="3" fill="#1e2126"/>
+
+    <!-- Rivets / AI sensor dots -->
+    <circle cx="120" cy="143" r="6" fill="url(#boltGrad)"/>
+    <circle cx="120" cy="143" r="3" fill="#d4a070"/>
+    <circle cx="180" cy="143" r="6" fill="url(#boltGrad)"/>
+    <circle cx="180" cy="143" r="3" fill="#d4a070"/>
+    <circle cx="240" cy="143" r="6" fill="url(#boltGrad)"/>
+    <circle cx="240" cy="143" r="3" fill="#d4a070"/>
+
+    <!-- AI chip on blade near bolster -->
+    <rect x="95" y="125" width="28" height="14" rx="2" fill="rgba(20,24,30,0.8)" stroke="rgba(184,149,90,0.4)" stroke-width="0.8"/>
+    <text x="109" y="135" font-family="monospace" font-size="5" fill="#b8955a" text-anchor="middle">AI·8</text>
+
+    <!-- Micro circuit lines on blade -->
+    <path d="M 150,100 L 180,95 L 200,100 M 200,100 L 220,95" stroke="rgba(184,149,90,0.15)" stroke-width="0.8" fill="none"/>
+    <path d="M 300,82 L 330,78 M 330,78 L 350,83 L 380,77" stroke="rgba(184,149,90,0.12)" stroke-width="0.8" fill="none"/>
+    <circle cx="200" cy="100" r="2" fill="rgba(184,149,90,0.25)"/>
+    <circle cx="330" cy="78" r="2" fill="rgba(184,149,90,0.2)"/>
+
+    <!-- Edge sparkle -->
+    <path d="M 500,130 L 503,126 L 506,130 L 503,134 Z" fill="rgba(220,240,255,0.6)"/>
+  </svg>
+
+  <!-- Edge glow overlay -->
+  <div class="edge-glow"></div>
+
+  <!-- Floating labels -->
+  <div class="label label-1">BLADE<span>VG-10 Damascus</span></div>
+  <div class="label label-2">EDGE ANGLE<span>9.5°</span></div>
+  <div class="label label-3">AI SENSOR<span>Adaptive Balance</span></div>
+  <div class="label label-4">HANDLE<span>G-Carbon Resin</span></div>
+
+  <!-- AI badge -->
+  <div class="ai-badge">
+    <div class="ai-dot"></div>
+    <div class="ai-text">NEURAL CORE ACTIVE</div>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- Copy -->
+
+  <div class="copy-section">
+    <div class="headline-wrap">
+      <div class="headline">
+        <span class="thin">The blade that</span>
+        THINKS<br>
+        <span class="gold">WITH YOU</span>
+      </div>
+      <div class="tagline-block">
+        <p class="tagline">
+          Forged from VG-10 Damascus steel, trained on <strong>40,000 hours</strong> of professional technique.
+          BladeForm's embedded AI adapts edge retention, balance feedback,
+          and sharpness recommendations to <strong>your cutting style</strong>.
+        </p>
+      </div>
+    </div>
+
+```
+<div class="specs">
+  <div class="spec">
+    <div class="spec-label">Blade Length</div>
+    <div class="spec-value">210<span class="spec-unit">mm</span></div>
+  </div>
+  <div class="spec">
+    <div class="spec-label">Hardness</div>
+    <div class="spec-value">62<span class="spec-unit">HRC</span></div>
+  </div>
+  <div class="spec">
+    <div class="spec-label">Edge Retention</div>
+    <div class="spec-value">AI<span class="spec-unit">Adaptive</span></div>
+  </div>
+  <div class="spec">
+    <div class="spec-label">Weight</div>
+    <div class="spec-value">196<span class="spec-unit">g</span></div>
+  </div>
+</div>
+
+<div class="cta-area">
+  <button class="btn-primary"><span>Reserve Yours →</span></button>
+  <div class="price-block">
+    <div class="price-label">Starting at</div>
+    <div class="price">$489</div>
+  </div>
+</div>
+```
+
+  </div>
+</section>
+
+<!-- AI SECTION -->
+
+<section class="ai-section">
+  <div class="ai-section-inner">
+    <div>
+      <div class="ai-section-label">Intelligence System</div>
+      <h2 class="ai-heading">Beyond<br><em>the edge</em><br>OF STEEL</h2>
+      <p class="ai-body">
+        A microscopic neural sensor embedded in the bolster reads grip pressure, 
+        cutting angle, and frequency — then syncs to your phone to prescribe the 
+        exact sharpening protocol your blade needs. Not what the manual says.
+        What <em>you</em> need.
+      </p>
+    </div>
+
+```
+<div class="features">
+  <div class="feature">
+    <div class="feature-icon">⚡</div>
+    <div>
+      <div class="feature-name">Grip Analytics</div>
+      <div class="feature-desc">Real-time pressure mapping learns your hand — eliminating fatigue before you notice it.</div>
+    </div>
+  </div>
+  <div class="feature">
+    <div class="feature-icon">🔬</div>
+    <div>
+      <div class="feature-name">Edge Diagnostics</div>
+      <div class="feature-desc">Precision micro-sensors detect 0.1° deviations in your cut angle and correct your form.</div>
+    </div>
+  </div>
+  <div class="feature">
+    <div class="feature-icon">🧬</div>
+    <div>
+      <div class="feature-name">Steel Memory</div>
+      <div class="feature-desc">The AI logs every session, building a blade that performs better the longer you own it.</div>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+</section>
+
+<!-- FOOTER -->
+
+<footer class="footer">
+  <div>© 2026 BLADEFORM INTELLIGENCE CO.</div>
+  <div>AI-8 PRO CHEF · SERIES ONE · LIMITED TO 1,200 UNITS</div>
+  <div>KYOTO · MILAN · NEW YORK</div>
+</footer>
+
+</body>
+</html>
